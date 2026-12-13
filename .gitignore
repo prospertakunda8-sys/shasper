@@ -1,0 +1,13 @@
+node_modules
+.next
+.next-candidate
+.next-v3
+.env*
+!.env.example
+.data
+test-results
+playwright-report
+*.tsbuildinfo
+next-env.d.ts
+public/uploads
+screenshots/tmp

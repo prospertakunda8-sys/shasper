@@ -1,0 +1,64 @@
+import Link from 'next/link';
+import {notFound} from 'next/navigation';
+import {Wallet,PackageCheck} from 'lucide-react';
+import {orderDetail,settings} from '@/lib/store';
+import {customerPaymentsEnabled} from '@/lib/payment-availability';
+import {secureToken} from '@/lib/validation';
+import {money,orderLabels,orderBalance} from '@/lib/domain';
+import {TrackCopy} from '@/components/shop';
+import {ClaimForm} from '@/components/order-actions';
+import {CheckoutProgress,CopyDetail,PaymentNotice} from '@/components/payment-ui';
+
+export const metadata={title:'Pay your refundable EcoCash deposit',robots:{index:false,follow:false},referrer:'no-referrer'};
+export default async function Page({params}:{params:Promise<{token:string}>}){
+ const {token}=await params;
+ if(!secureToken.safeParse(token).success)notFound();
+ const [detail,config]=await Promise.all([orderDetail(token,true),settings()]);
+ if(!detail)notFound();
+ const {order,items}=detail;
+ const open=['awaiting_deposit','payment_rejected'].includes(order.status);
+ const pending=order.status==='payment_review';
+ const verified=order.received>0&&order.refunded===0;
+ const paymentAvailable=!order.demo&&customerPaymentsEnabled(config);
+ const recipient=order.receiving_account??config;
+ const total=order.subtotal+order.delivery_fee;
+ return <div className="shell interior payment-page">
+  <CheckoutProgress stage={open?2:3}/>
+  <div className="interior-heading">
+   <div className="eyebrow"><PackageCheck size={17}/> {order.reference}</div>
+   <h1>{open?'Pay your EcoCash deposit':pending?'Payment details received':verified?'Deposit verified':'Your reservation is saved'}</h1>
+   {open&&<p>Reserve your favourite gadget with a refundable deposit today. Once your payment is verified, we will source your product and confirm your delivery date. You only pay the remaining balance when your order arrives.</p>}
+  </div>
+  <div className="tracking-grid payment-grid">
+   <section className="panel payment-main">
+    <h2>{open?<><Wallet size={21} className="inline mr-2"/>Manual EcoCash payment</>:orderLabels[order.status]}</h2>
+    {order.demo&&<PaymentNotice><strong>Demonstration order</strong><p>Send no money. Use a sample transaction reference to try the approval process.</p></PaymentNotice>}
+    {open&&(paymentAvailable||order.demo)&&<ol className="payment-instructions">
+     <li>Open EcoCash and choose the USD wallet.</li>
+     <li>{order.demo?'In live checkout, check the registered account name and send the exact deposit shown to the receiving number.':'Send the exact deposit below to the receiving number. Check the registered account name before you confirm in EcoCash.'}</li>
+     <li>{order.demo?'Try the form with a sample transaction reference. In live checkout, use the reference from your EcoCash confirmation message.':'Copy the transaction reference from your EcoCash confirmation message and submit it below.'}</li>
+    </ol>}
+    {open&&!order.demo&&!paymentAvailable&&<PaymentNotice>New deposits are paused. If you already paid, you can still send us your transaction reference for review.</PaymentNotice>}
+    {open&&<>
+     <div className="payment-details">
+       <CopyDetail label="Payment amount" value={money(order.deposit)+' USD'} copyValue={(order.deposit/100).toFixed(2)}/>
+       {paymentAvailable&&<><CopyDetail label="Receiving number" value={recipient.phone??''}/><div className="copy-detail"><div><span>Registered account name</span><strong>{recipient.name}</strong></div></div></>}
+       <CopyDetail label="Order reference" value={order.reference}/>
+     </div>
+     {paymentAvailable&&recipient.instructions&&<p>{recipient.instructions}</p>}
+     <p>SHASPER checks the actual EcoCash transfer before confirming your deposit. Keep your EcoCash PIN inside EcoCash.</p>
+     {order.payment_status==='clarification'&&<p className="notice">The owner asked for clarification. You can resubmit the same reference with more details.</p>}
+     <ClaimForm token={token}/>
+    </>}
+    {pending&&<PaymentNotice><strong>Awaiting verification</strong><p>SHASPER has your EcoCash reference and will check the incoming USD transfer. Check your tracking page for <strong>Deposit confirmed</strong>. If you already paid, keep your EcoCash receipt and avoid sending the deposit again.</p></PaymentNotice>}
+    {verified&&<PaymentNotice confirmed><strong>Verified deposit · {money(order.received)}</strong><p>See the latest sourcing and delivery status on your order page.</p></PaymentNotice>}
+   </section>
+   <aside className="panel summary"><h2>Order breakdown</h2>
+    <ul className="quote-items">{items.map((item,i)=><li key={i}>{item.quantity} × {item.name}<small>{item.delivery_days}</small></li>)}</ul>
+    <div className="summary-lines"><div><span>Product price</span><strong>{money(order.subtotal)}</strong></div><div><span>Delivery fee</span><strong>{money(order.delivery_fee)}</strong></div><div><span>Total order cost</span><strong>{money(total)}</strong></div><div className="summary-total"><span>Refundable deposit</span><strong>{money(order.deposit)}</strong></div><div><span>Balance on delivery</span><strong>{money(orderBalance(order))}</strong></div></div>
+    <Link href={'/track/'+token} className="button primary">View order tracking</Link>
+    <div className="tracking-actions"><TrackCopy path={'/track/'+token}/><Link className="text-link" href="/refunds">Refund policy</Link></div>
+   </aside>
+  </div>
+ </div>;
+}
