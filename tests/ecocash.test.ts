@@ -20,3 +20,22 @@ test('sandbox lookup rejects a mismatched correlator',async()=>{
  const transport:typeof fetch=async()=>Response.json({clientCorrelator:'different',transactionOperationStatus:'Charged',responseCode:'00'});
  await assert.rejects(new EcoCashSandbox(creds,transport).lookup(request),/different transaction identifier/);
 });
+test('sandbox charge and lookup preserve pending subscriber validation without verifying the deposit',async()=>{
+ const status='PENDING SUBSCRIBER VALIDATION';
+ const transport:typeof fetch=async(_input,init)=>Response.json({
+   clientCorrelator:request.clientCorrelator,
+   endUserId:request.endUserId,
+   transactionOperationStatus:status,
+   ...(init?.method==='GET'?{responseCode:null,ecocashResponseCode:'PAUSED',ecocashReference:null,originalEcocashReference:null}:{})
+ });
+ const sandbox=new EcoCashSandbox(creds,transport);
+ const charge=await sandbox.initiate(request);
+ assert.equal(charge.status,status);
+ assert.equal(charge.responseCode,undefined);
+ assert.equal(charge.verified,false);
+ const lookup=await sandbox.lookup(request);
+ assert.equal(lookup.status,status);
+ assert.equal(lookup.responseCode,'PAUSED');
+ assert.equal(lookup.ecocashReference,undefined);
+ assert.equal(lookup.verified,false);
+});

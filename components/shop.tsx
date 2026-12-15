@@ -11,7 +11,7 @@ import {CollectionHero} from './hero';
 import {NewsletterSignup} from './newsletter';
 import {CheckoutProgress} from './payment-ui';
 import {CustomerComments} from './customer-comments';
-import {defaultHome} from '@/lib/home-content';
+import {homeForReservationTerms} from '@/lib/home-content';
 import type {PublicComment} from '@/lib/storefront-comments';
 
 type Catalog={products:Product[];categories:Category[];settings:Settings};
@@ -107,7 +107,7 @@ const stepIcons=[ShoppingBag,Wallet,Truck];
 const highlighted=[['controllers','Controllers','controller'],['keyboards','Keyboards','keyboard'],['headsets','Headsets','headset'],['earbuds','Earbuds','earbuds'],['playstation','Consoles','console'],['led','LED & RGB','rgb']];
 export function Home({comments}:{comments:PublicComment[]}){
  const {products,categories,settings}=useShop();
- const content=settings.home??defaultHome;
+ const content=homeForReservationTerms(settings.home);
  const bySlug=(slugs:string[])=>slugs.flatMap(s=>products.filter(p=>p.slug===s));
  const featured=bySlug(['apex-wireless-controller','flux-75-mechanical-keyboard','pulse-gaming-headset','echo-wireless-earbuds']);
  const remaining=products.filter(p=>p.data.featured&&!featured.includes(p));
@@ -141,7 +141,7 @@ function ProductCard({p}:{p:Product}){
  const tag=p.demo&&/bestseller|popular|deal/i.test(p.data.tag??'')?'Demo listing':p.data.tag;
  return <article className="product-card"><div className="card-photo"><Link href={href} tabIndex={-1} aria-hidden="true"><img src={p.data.images[0]} alt="" loading="lazy"/></Link>{tag&&<span className={'product-tag '+(p.promo!==null&&!p.demo?'deal':'')}>{tag}</span>}<button className={'wish-icon '+(wishes.includes(p.id)?'selected':'')} aria-pressed={wishes.includes(p.id)} aria-label={'Save '+p.name} onClick={()=>wish(p.id)}><Heart size={18} fill={wishes.includes(p.id)?'currentColor':'none'}/></button></div>
  <div className="card-body"><small className={'product-status '+(disabled?'muted':'')}><span/>{availability[p.data.availability]}{p.demo&&' · Demo'}</small><h3><Link href={href}>{p.name}</Link></h3><p>{p.data.summary}</p>
- <div className="card-price"><strong>{money(unitPrice(p))}</strong>{p.promo!==null&&<del>{money(p.price)}</del>}</div><div className="card-deposit">{deposit!==null?money(deposit)+' refundable deposit':'Deposit unavailable'}</div>
+ <div className="card-price"><strong>{money(unitPrice(p))}</strong>{p.promo!==null&&<del>{money(p.price)}</del>}</div><div className="card-deposit">{deposit!==null?money(deposit)+' deposit today':'Deposit unavailable'}</div>
  <div className="card-delivery"><Clock3 size={14}/>{p.data.deliveryDays}</div><Link className="button card-button" href={href}>{disabled?'View product':'Reserve now'} <ArrowRight size={15}/></Link></div></article>;
 }
 const groups:Record<string,string[]>={gaming:['controllers','playstation','xbox','keyboards','mice','kits','headsets'],audio:['headsets','headphones','earbuds','speakers'],accessories:['charging','power','phone','computer','watches'],lighting:['led','rgb']};
@@ -159,7 +159,7 @@ function CatalogFilters({initial}:{initial:Record<string,string|undefined>}){
  if(sort==='deals')list.sort((a,b)=>(b.price-unitPrice(b))-(a.price-unitPrice(a)));
  const pages=Math.max(1,Math.ceil(list.length/12)),selectedPage=Math.min(page,pages);
  const categoryName=categories.find(c=>c.slug===category)?.name;
- return <div className="shell interior"><div className="breadcrumb"><Link href="/">Home</Link><ChevronRight size={13}/> Shop</div><div className="interior-heading"><div className="eyebrow">SHOP SHASPER</div><h1>{categoryName??(group==='trending'?'Trending gadgets':'Gaming & tech gear')}</h1><p>Find your next upgrade and see the refundable deposit upfront.</p></div>
+ return <div className="shell interior"><div className="breadcrumb"><Link href="/">Home</Link><ChevronRight size={13}/> Shop</div><div className="interior-heading"><div className="eyebrow">SHOP SHASPER</div><h1>{categoryName??(group==='trending'?'Trending gadgets':'Gaming & tech gear')}</h1><p>See how much you pay upfront and what is due on delivery.</p></div>
  <div className="catalog-layout"><button className="button secondary filter-toggle" onClick={()=>setFilters(!filters)}><SlidersHorizontal size={17}/> Filters</button>
  <aside className={'filter-panel panel '+(filters?'filters-open':'')}><h2><SlidersHorizontal size={17}/> Filters</h2><label className="field">Search<input value={q} onChange={e=>{setQ(e.target.value);setPage(1);}} placeholder="Search products"/></label>
  <label className="field">Category<select value={category} onChange={e=>{setCategory(e.target.value);setGroup('');setPage(1);}}><option value="">All categories</option>{categories.map(c=><option value={c.slug} key={c.slug}>{c.name}</option>)}</select></label>
@@ -195,7 +195,7 @@ export function ProductPage({initial}:{initial:Product}){
  return <div className="shell interior"><div className="breadcrumb"><Link href="/">Home</Link><ChevronRight size={13}/><Link href="/shop">Shop</Link><ChevronRight size={13}/>{p.name}</div><div className="product-detail">
  <div><button className="detail-gallery" aria-label="Zoom product image" {...swipe} onClick={()=>{if(!swiped.current)setZoom(true);swiped.current=false;}}><img src={p.data.images[activeImage]} alt={p.name}/><span><ZoomIn size={20}/></span></button>{count>1&&<div className="thumbnails">{p.data.images.map((path,i)=><button key={path+i} aria-label={'View product image '+(i+1)} aria-pressed={i===activeImage} onClick={()=>setImage(i)}><img src={path} loading="lazy" alt=""/></button>)}</div>}</div>
  <div className="detail-info"><div className="eyebrow">{p.data.brand}{p.demo&&' · DEMONSTRATION PRODUCT'}</div><h1>{p.name}</h1><div className="product-status"><span/>{availability[p.data.availability]}</div><p>{p.data.description||p.data.summary}</p>
- <div className="detail-price">{money(price)} {p.promo!==null&&<del>{money(p.price)}</del>}</div><div className="pricing-box panel"><div><span>Refundable deposit</span><strong className="green">{dep===null?'Unavailable':money(dep*n)}</strong></div><div><span>Remaining product balance</span><strong>{dep===null?'—':money((price-dep)*n)}</strong></div><div><span>Delivery fee</span><strong>{money(p.data.deliveryFee)}</strong></div><div><span>Estimated delivery</span><strong>{p.data.deliveryDays}</strong></div></div>
+ <div className="detail-price">{money(price)} {p.promo!==null&&<del>{money(p.price)}</del>}</div><div className="pricing-box panel"><div><span>Deposit toward product price</span><strong className="green">{dep===null?'Unavailable':money(dep*n)}</strong></div><div><span>Remaining product balance</span><strong>{dep===null?'—':money((price-dep)*n)}</strong></div><div><span>Delivery fee</span><strong>{money(p.data.deliveryFee)}</strong></div><div><span>Estimated delivery</span><strong>{p.data.deliveryDays}</strong></div></div>
  <div className="detail-select">{p.data.variants.length>0&&<label className="field">Variant<select value={variant} onChange={e=>setVariant(e.target.value)}>{p.data.variants.map(v=><option key={v}>{v}</option>)}</select></label>}<label className="field">Quantity<Quantity n={n} set={setN}/></label></div>
  <div className="reserve-buttons"><button className="button primary" disabled={disabled} onClick={()=>{add(p.id,variant,n,false);router.push('/checkout');}}><Wallet size={18}/> Reserve with EcoCash{dep!==null&&<span className="reserve-deposit">{money(dep*n)} today</span>}</button><button className="button secondary" disabled={disabled} onClick={()=>add(p.id,variant,n)}><ShoppingBag size={17}/> Add to cart</button></div>
  <div className="detail-actions"><button className="text-link" aria-pressed={wishes.includes(p.id)} onClick={()=>wish(p.id)}><Heart size={17} fill={wishes.includes(p.id)?'currentColor':'none'}/> {wishes.includes(p.id)?'Saved to wishlist':'Add to wishlist'}</button><button className="text-link" onClick={share}><Share2 size={17}/> {shared?'Link copied':'Share'}</button><Link href="/support" className="text-link"><Headphones size={17}/> Support</Link></div>
@@ -212,7 +212,7 @@ function useQuote(){
  return {quote:value.key===key?value.quote:undefined,error:value.key===key?value.error:undefined};
 }
 function Summary({quote}:{quote:Quote}){
- return <div className="summary-lines"><div><span>Product total</span><strong>{money(quote.subtotal)}</strong></div>{quote.discount>0&&<div><span>Coupon savings</span><strong>{money(quote.discount)}</strong></div>}<div><span>Delivery fee</span><strong>{money(quote.deliveryFee)}</strong></div><div><span>Full order value</span><strong>{money(quote.total)}</strong></div><div className="summary-total"><span>Refundable deposit</span><strong>{money(quote.deposit)}</strong></div><div><span>Balance on delivery</span><strong>{money(quote.balance)}</strong></div></div>;
+ return <div className="summary-lines"><div><span>Product total</span><strong>{money(quote.subtotal)}</strong></div>{quote.discount>0&&<div><span>Coupon savings</span><strong>{money(quote.discount)}</strong></div>}<div><span>Delivery fee</span><strong>{money(quote.deliveryFee)}</strong></div><div><span>Full order value</span><strong>{money(quote.total)}</strong></div><div className="summary-total"><span>Deposit toward product price</span><strong>{money(quote.deposit)}</strong></div><div><span>Balance on delivery</span><strong>{money(quote.balance)}</strong></div></div>;
 }
 function CartContent({drawer,onNavigate}:{drawer?:boolean;onNavigate?:()=>void}){
  const {lines,products,quantity,ready,coupon,setCoupon}=useShop(),{quote,error}=useQuote();
@@ -244,7 +244,7 @@ export function CheckoutPage({email,reservationsOpen,updates}:{email:string;rese
  const [channel,setChannel]=useState<OrderUpdateChannel>(email&&updates.email?'email':'tracking');
  if(!ready)return <div className="shell interior">Loading your reservation…</div>;
  if(!lines.length)return <div className="shell interior"><div className="panel empty"><ShoppingBag/><h1>Your cart is empty</h1><Link href="/shop" className="button primary">Browse gear</Link></div></div>;
- return <div className="shell interior"><div className="breadcrumb"><Link href="/">Home</Link><ChevronRight size={13}/><Link href="/cart">Cart</Link><ChevronRight size={13}/> Checkout</div><CheckoutProgress stage={1}/><div className="interior-heading"><div className="eyebrow">ECOCASH RESERVATION</div><h1>Reserve your order</h1><p>Enter your delivery details and choose how to get updates. After checkout, use the payment details to send your deposit and submit your EcoCash reference. SHASPER checks the transfer before confirming the deposit. <Link className="text-link" href="/how-it-works">How to order</Link></p></div><div className="cart-layout"><section className="panel checkout-form"><h2>Contact and delivery</h2>
+ return <div className="shell interior"><div className="breadcrumb"><Link href="/">Home</Link><ChevronRight size={13}/><Link href="/cart">Cart</Link><ChevronRight size={13}/> Checkout</div><CheckoutProgress stage={1}/><div className="interior-heading"><div className="eyebrow">ECOCASH RESERVATION</div><h1>Reserve your order</h1><p>Enter your delivery details and choose how to get updates. Your deposit counts toward the product price. Pay the balance and the quoted delivery fee when the order arrives. After checkout, follow the EcoCash instructions and submit your payment reference. <Link className="text-link" href="/how-it-works">How to order</Link></p></div><div className="cart-layout"><section className="panel checkout-form"><h2>Contact and delivery</h2>
  {!reservationsOpen&&<p className="notice">Online reservations are paused. <Link className="text-link" href="/support">Contact SHASPER</Link></p>}
  <Form label="Create reservation" disabled={!reservationsOpen} onSubmit={async d=>{
   if(!quote)throw new Error(error??'Order totals are still loading.');

@@ -10,7 +10,7 @@ import {z} from 'zod';
 import { Brand } from '@/components/shop';
 import { LocalOwnerShortcut,LoginForm,Logout,ProductEditor,OrderEditor,SettingsEditor,CategoryEditor,SupplierEditor,SourceEditor,ExpenseEditor,QuickAdmin } from '@/components/admin-forms';
 import {CommentModeration,StorefrontEditor} from '@/components/storefront-editor';
-import {defaultHome} from '@/lib/home-content';
+import {homeForReservationTerms} from '@/lib/home-content';
 import {commentStatus,moderationComments} from '@/lib/storefront-comments';
 import {PaymentSettings} from '@/components/payment-settings';
 import {OwnerNewsletterPage} from '@/components/owner-newsletter-page';
@@ -67,14 +67,14 @@ export default async function Page({params,searchParams}:{params:Promise<{sectio
   <div className="panel admin-gap"><h2>Cost comparison</h2><ul className="admin-list">{links.map(l=><li key={l.product_id+l.supplier_id}><span>{l.product} · {l.supplier}</span><strong>{money(l.cost)}</strong></li>)}</ul>{!links.length&&<p>No links yet.</p>}</div><div className="admin-editor-grid admin-gap">{list.map(s=><details key={s.id} className="panel"><summary>{s.name}</summary><SupplierEditor supplier={s}/></details>)}</div></>;
  }else if(section==='storefront'){
   const configuration=owner?await settings():null;
-  content=<><Heading title="Storefront" subtitle="Edit the announcement, animated banners and homepage text." action={<Link href="/" className="button secondary">View homepage</Link>}/>{configuration?<StorefrontEditor initial={configuration.home??defaultHome} announcement={configuration.banner??''}/>:<p className="notice">The store owner publishes homepage changes.</p>}</>;
+  content=<><Heading title="Storefront" subtitle="Edit the announcement, animated banners and homepage text." action={<Link href="/" className="button secondary">View homepage</Link>}/>{configuration?<StorefrontEditor initial={homeForReservationTerms(configuration.home)} announcement={configuration.banner??''}/>:<p className="notice">The store owner publishes homepage changes.</p>}</>;
  }else if(section==='comments'){
   const chosen=commentStatus.safeParse(sp.state),status=chosen.success?chosen.data:'pending';
   content=<><Heading title="Comments" subtitle="Approve, hide or reply to homepage and product comments."/><div className="admin-pills">{commentStatus.options.map(value=><Link key={value} aria-current={value===status?'page':undefined} className={'button '+(value===status?'primary':'secondary')} href={'/admin/comments?state='+value}>{value[0].toUpperCase()+value.slice(1)}</Link>)}</div><CommentModeration comments={await moderationComments(status)}/></>;
  }else if(section==='payments'){
   if(owner){
    const configuration=await settings();
-   content=<><Heading title="Payment settings" subtitle="Manage the authorized EcoCash receiving account and refundable deposits."/><PaymentSettings configuration={configuration} live={customerPaymentsEnabled(configuration)} local={demoMode()}/></>;
+   content=<><Heading title="Payment settings" subtitle="Manage the authorized EcoCash receiving account and deposits toward product prices."/><PaymentSettings configuration={configuration} live={customerPaymentsEnabled(configuration)} local={demoMode()}/></>;
   }else content=<><Heading title="Payment settings"/><p className="notice">The store owner manages the receiving account and payment release settings.</p></>;
  }else if(section==='newsletter'){
   content=<OwnerNewsletterPage search={typeof sp.q==='string'?sp.q.slice(0,254):''} owner={owner}/>;

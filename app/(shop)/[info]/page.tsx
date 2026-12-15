@@ -22,6 +22,7 @@ export default async function Page({params}:Props){
  <p>{entry.intro}</p><InfoText entry={entry}/>
  {key==='privacy'&&<p>Legal reference: <a className="text-link" href="https://zimlii.org/akn/zw/act/2021/5/eng%402022-03-11">Zimbabwe Cyber and Data Protection Act</a> · <a className="text-link" href="https://www.potraz.gov.zw/">POTRAZ</a></p>}
  {key==='delivery'&&s.deliveryAreas&&<section><h2>Delivery areas</h2><p>{s.deliveryAreas}</p></section>}
+ {key==='refunds'&&<p><a className="text-link" href="https://www.mic.gov.zw/wp-content/uploads/2024/09/Consumer-Protection-Act-1.pdf#page=46">Zimbabwe Consumer Protection Act, section 53</a></p>}
  {key==='refunds'&&s.policyApproved&&s.refundTiming&&<section><h2>Refund timing</h2><p>{s.refundTiming}</p></section>}
  {key==='warranty'&&s.policyApproved&&s.warrantyTerms&&<section><h2>Store warranty terms</h2><p>{s.warrantyTerms}</p></section>}
  {['privacy','contact','support'].includes(key)&&<section><h2>Business contact</h2>{s.businessAddress&&<p>{s.businessAddress}</p>}{s.email?<a className="text-link" href={'mailto:'+s.email}>{s.email}</a>:<p>The owner is confirming the business contact details for launch.</p>}</section>}

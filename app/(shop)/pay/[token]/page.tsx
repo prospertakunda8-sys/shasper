@@ -9,7 +9,7 @@ import {TrackCopy} from '@/components/shop';
 import {ClaimForm} from '@/components/order-actions';
 import {CheckoutProgress,CopyDetail,PaymentNotice} from '@/components/payment-ui';
 
-export const metadata={title:'Pay your refundable EcoCash deposit',robots:{index:false,follow:false},referrer:'no-referrer'};
+export const metadata={title:'Pay your EcoCash deposit',robots:{index:false,follow:false},referrer:'no-referrer'};
 export default async function Page({params}:{params:Promise<{token:string}>}){
  const {token}=await params;
  if(!secureToken.safeParse(token).success)notFound();
@@ -27,7 +27,7 @@ export default async function Page({params}:{params:Promise<{token:string}>}){
   <div className="interior-heading">
    <div className="eyebrow"><PackageCheck size={17}/> {order.reference}</div>
    <h1>{open?'Pay your EcoCash deposit':pending?'Payment details received':verified?'Deposit verified':'Your reservation is saved'}</h1>
-   {open&&<p>Reserve your favourite gadget with a refundable deposit today. Once your payment is verified, we will source your product and confirm your delivery date. You only pay the remaining balance when your order arrives.</p>}
+   {open&&<p>Your EcoCash deposit goes toward the product price. After we verify it, we source the product and confirm delivery. You pay the rest of the product price and the quoted delivery fee when your order arrives.</p>}
   </div>
   <div className="tracking-grid payment-grid">
    <section className="panel payment-main">
@@ -55,7 +55,7 @@ export default async function Page({params}:{params:Promise<{token:string}>}){
    </section>
    <aside className="panel summary"><h2>Order breakdown</h2>
     <ul className="quote-items">{items.map((item,i)=><li key={i}>{item.quantity} × {item.name}<small>{item.delivery_days}</small></li>)}</ul>
-    <div className="summary-lines"><div><span>Product price</span><strong>{money(order.subtotal)}</strong></div><div><span>Delivery fee</span><strong>{money(order.delivery_fee)}</strong></div><div><span>Total order cost</span><strong>{money(total)}</strong></div><div className="summary-total"><span>Refundable deposit</span><strong>{money(order.deposit)}</strong></div><div><span>Balance on delivery</span><strong>{money(orderBalance(order))}</strong></div></div>
+    <div className="summary-lines"><div><span>Product price</span><strong>{money(order.subtotal)}</strong></div><div><span>Delivery fee</span><strong>{money(order.delivery_fee)}</strong></div><div><span>Total order cost</span><strong>{money(total)}</strong></div><div className="summary-total"><span>Deposit toward product price</span><strong>{money(order.deposit)}</strong></div><div><span>Balance on delivery</span><strong>{money(orderBalance(order))}</strong></div></div>
     <Link href={'/track/'+token} className="button primary">View order tracking</Link>
     <div className="tracking-actions"><TrackCopy path={'/track/'+token}/><Link className="text-link" href="/refunds">Refund policy</Link></div>
    </aside>

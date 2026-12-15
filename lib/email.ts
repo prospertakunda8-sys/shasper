@@ -36,7 +36,7 @@ export async function queueOrderEmail(db:Database,order:Order&{submission_key:st
  if(!description||!order.customer.email||(order.customer.updates&&order.customer.updates!=='email'))return;
  const [heading,message]=description;
  const lines=[message, 'Order '+order.reference];
- if(event==='New reservation')lines.push('Order total '+money(order.subtotal+order.delivery_fee),'Refundable deposit '+money(order.deposit),'Balance on delivery '+money(orderBalance(order)));
+ if(event==='New reservation')lines.push('Order total '+money(order.subtotal+order.delivery_fee),'Deposit toward product price '+money(order.deposit),'Balance on delivery '+money(orderBalance(order)));
  if(event==='Deposit verified')lines.push('Deposit received '+money(order.received),'Balance on delivery '+money(orderBalance(order)));
  if(order.delivery&&['Delivery scheduled','Delivery rescheduled'].includes(event)){
   lines.push('Delivery '+showDate(order.delivery.date)+' · '+order.delivery.start+'–'+order.delivery.end+' CAT');

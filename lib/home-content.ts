@@ -22,8 +22,25 @@ export const defaultHome:HomeContent={
   {first:'Hear the',second:'whole',accent:'game.',tag:'Audio & everyday tech',description:'Find headphones and earbuds for your next match, commute or late-night session.',image:bannerImages[2],href:'/shop?group=audio',link:'Shop audio'}
  ],
  sections:{categories:'Shop by category',trending:'Trending gadgets',newest:'New arrivals',deals:'Featured deals',recommended:'Recommended gear',process:'How to order',faq:'Frequently asked questions',support:'Need a hand?',comments:'Customer comments',newsletter:'Stay ahead of the game.'},
- perks:[{title:'Refundable deposits',copy:'Reserve with confidence'},{title:'Pay with EcoCash',copy:'Simple USD reservation'},{title:'Delivery across Zimbabwe',copy:'Track every step'},{title:'Dedicated support',copy:'Here when you need us'}],
+ perks:[{title:'Deposit toward your order',copy:'Pay the balance on delivery'},{title:'Pay with EcoCash',copy:'Simple USD reservation'},{title:'Delivery across Zimbabwe',copy:'Track every step'},{title:'Dedicated support',copy:'Here when you need us'}],
  steps:[{title:'Add to cart and check out',copy:'Pick your product, enter your delivery details and choose how to get updates.'},{title:'Pay the EcoCash USD deposit',copy:'Use the account and amount shown after checkout. Submit your EcoCash reference so SHASPER can check the transfer.'},{title:'Track and pay the balance',copy:'Save your private order link. It shows payment review and delivery. Pay the remaining balance when your order arrives.'}],
- faq:[{title:'How do refundable deposits work?',copy:'Your deposit reserves the product and counts toward the order total once verified. The order page shows your remaining balance.'},{title:'How will I know when my order will arrive?',copy:'Use your private tracking link to see sourcing progress and the delivery window once it is confirmed.'}],
+ faq:[{title:'How does the deposit work?',copy:'Your deposit pays part of the product price. Your order page shows the balance and delivery fee due when your order arrives.'},{title:'How will I know when my order will arrive?',copy:'Use your private tracking link to see sourcing progress and the delivery window once it is confirmed.'}],
  supportCopy:'Get help with an EcoCash payment, a delivery or a product reservation.',newsletterCopy:'Get new gadget drops, gaming accessories, and exclusive offers in your inbox.'
 };
+
+export function homeForReservationTerms(home?:HomeContent):HomeContent{
+ if(!home)return defaultHome;
+ const perks:HomeContent['perks']=[...home.perks];
+ const faq:HomeContent['faq']=[...home.faq];
+ for(const [index, perk] of perks.entries()){
+  if(perk.title==='Refundable deposits'){
+   perks[index]={title:defaultHome.perks[0].title,copy:perk.copy==='Reserve with confidence'?defaultHome.perks[0].copy:perk.copy};
+  }
+ }
+ for(const [index, question] of faq.entries()){
+  if(question.title==='How do refundable deposits work?'){
+   faq[index]={title:defaultHome.faq[0].title,copy:question.copy==='Your deposit reserves the product and counts toward the order total once verified. The order page shows your remaining balance.'?defaultHome.faq[0].copy:question.copy};
+  }
+ }
+ return {...home,perks,faq};
+}

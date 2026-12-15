@@ -2,14 +2,15 @@ import {z} from 'zod';
 const host='https://developers.ecocash.co.zw/sandbox/payment/v1';
 const resultSchema=z.object({
  clientCorrelator:z.string(),referenceCode:z.string().optional(),
- endUserId:z.string().optional(),ecocashReference:z.string().optional(),
- originalEcocashReference:z.string().optional(),transactionOperationStatus:z.string(),responseCode:z.string()
+ endUserId:z.string().optional(),ecocashReference:z.string().nullish(),
+ originalEcocashReference:z.string().nullish(),transactionOperationStatus:z.string(),
+ responseCode:z.string().nullish(),ecocashResponseCode:z.string().nullish()
 });
 type Credentials={username:string;password:string;merchantCode:string;merchantPin:string;merchantNumber:string;terminalID:string;location:string;superMerchantName:string;merchantName:string};
 type Transaction={clientCorrelator:string;referenceCode:string;endUserId:string;amount:number};
 type Lookup=Pick<Transaction,'clientCorrelator'|'endUserId'>;
 type Refund=Transaction&{originalEcocashReference:string};
-type Observation={environment:'sandbox';verified:false;status:string;responseCode:string;ecocashReference?:string};
+type Observation={environment:'sandbox';verified:false;status:string;responseCode?:string;ecocashReference?:string};
 export interface SandboxPaymentProvider {
  initiate(transaction:Transaction):Promise<Observation>;
  lookup(transaction:Lookup):Promise<Observation>;
@@ -28,7 +29,11 @@ export class EcoCashSandbox implements SandboxPaymentProvider{
    const result=resultSchema.parse(await response.json());
    if(result.clientCorrelator!==expected.clientCorrelator||(result.endUserId!==undefined&&result.endUserId!==expected.endUserId))throw new Error('EcoCash sandbox returned a different transaction identifier.');
    if(body?.originalEcocashReference&&body.originalEcocashReference!==result.originalEcocashReference)throw new Error('EcoCash sandbox returned a different original reference.');
-   return {environment:'sandbox',verified:false,status:result.transactionOperationStatus,responseCode:result.responseCode,ecocashReference:result.ecocashReference};
+   return {
+     environment:'sandbox',verified:false,status:result.transactionOperationStatus,
+     responseCode:result.responseCode??result.ecocashResponseCode??undefined,
+     ecocashReference:result.ecocashReference??undefined
+   };
  }
  private payment({...data}:Transaction,tranType:'MER'|'REF',originalEcocashReference?:string){
    const {username,password,...merchant}=this.config;
