@@ -22,7 +22,7 @@ async function open():Promise<Connection>{
   const directory=path.resolve(/*turbopackIgnore: true*/ process.env.SHASPER_DATA_DIR??'.data/store');
   await mkdir(directory,{recursive:true});
   const db=new PGlite(directory);
-  const migrations=['202612100001_initial.sql','202612100002_finance.sql','202612100003_payment_guardrails.sql','202612100004_communications.sql','202612120005_owner_controls.sql','202612130006_order_texts.sql'];
+  const migrations=['202612100001_initial.sql','202612100002_finance.sql','202612100003_payment_guardrails.sql','202612100004_communications.sql','202612120005_owner_controls.sql','202612130006_order_texts.sql','202612160007_ecocash_sandbox_checkout.sql'];
   for(const migration of migrations){
     await db.exec(await readFile(path.join(process.cwd(),'supabase','migrations',migration),'utf8'));
   }

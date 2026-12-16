@@ -8,6 +8,9 @@ import {money,orderLabels,orderBalance} from '@/lib/domain';
 import {TrackCopy} from '@/components/shop';
 import {ClaimForm} from '@/components/order-actions';
 import {CheckoutProgress,CopyDetail,PaymentNotice} from '@/components/payment-ui';
+import {identity} from '@/lib/auth';
+import {sandboxCheckoutConfig,sandboxCheckoutStatus} from '@/lib/ecocash-checkout-sandbox';
+import {EcoCashCheckoutTest} from '@/components/ecocash-checkout-test';
 
 export const metadata={title:'Pay your EcoCash deposit',robots:{index:false,follow:false},referrer:'no-referrer'};
 export default async function Page({params}:{params:Promise<{token:string}>}){
@@ -22,6 +25,8 @@ export default async function Page({params}:{params:Promise<{token:string}>}){
  const paymentAvailable=!order.demo&&customerPaymentsEnabled(config);
  const recipient=order.receiving_account??config;
  const total=order.subtotal+order.delivery_fee;
+ const canTest=order.demo&&order.deposit>0&&sandboxCheckoutConfig()&&(await identity())?.id==='local-demo-owner';
+ const sandboxAttempt=canTest?await sandboxCheckoutStatus(order.id):null;
  return <div className="shell interior payment-page">
   <CheckoutProgress stage={open?2:3}/>
   <div className="interior-heading">
@@ -52,6 +57,7 @@ export default async function Page({params}:{params:Promise<{token:string}>}){
     </>}
     {pending&&<PaymentNotice><strong>Awaiting verification</strong><p>SHASPER has your EcoCash reference and will check the incoming USD transfer. Check your tracking page for <strong>Deposit confirmed</strong>. If you already paid, keep your EcoCash receipt and avoid sending the deposit again.</p></PaymentNotice>}
     {verified&&<PaymentNotice confirmed><strong>Verified deposit · {money(order.received)}</strong><p>See the latest sourcing and delivery status on your order page.</p></PaymentNotice>}
+    {canTest&&(open||sandboxAttempt)&&<EcoCashCheckoutTest token={token} amount={order.deposit} initial={sandboxAttempt}/>}
    </section>
    <aside className="panel summary"><h2>Order breakdown</h2>
     <ul className="quote-items">{items.map((item,i)=><li key={i}>{item.quantity} × {item.name}<small>{item.delivery_days}</small></li>)}</ul>

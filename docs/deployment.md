@@ -20,6 +20,8 @@ Replace demonstration listings with authorized inventory and photography. Review
 
 ## EcoCash merchant API
 
+To rehearse the phone prompt on a SHASPER payment page, configure the four `ECOCASH_SANDBOX_*` variables from `.env.example` in the local `.env.local`. Use the Instant Payments sandbox credentials, the sandbox merchant number in the portal, and your verified test handset. Sign in as the local owner, reserve a demo product in the same browser, and press **Send sandbox phone prompt** on its payment page. **Check EcoCash status** reads the same test after a refresh or a restart. The sandbox reference is separate from the demonstration order’s payment records.
+
 The optional `lib/ecocash-sandbox.ts` transport implements documented sandbox charge, lookup and refund calls with EcoCash HTTP Basic authentication. Sandbox outcomes are never treated as verified payments. The public lookup example omits amount, currency and merchant identity, and the public callback contract does not document sender authentication. Before wiring a live adapter into checkout, obtain approved credentials, assigned production endpoint details, an authoritative method to reconcile those fields, a callback verification contract, and settlement approval. The app never asks for a customer's EcoCash PIN. [EcoCash Online Payments](https://developers.ecocash.co.zw/docs/online-payments) · [EcoCash go-live process](https://developers.ecocash.co.zw/docs/go-live)
 
 ## Telegram notifications

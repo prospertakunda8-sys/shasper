@@ -11,7 +11,8 @@ import {campaignDraft,ownerUnsubscribe,saveCampaign,sendCampaign,sendCampaignTes
 import {homeForm} from '@/lib/home-content';
 import {moderateComment,moderationInput} from '@/lib/storefront-comments';
 import {failure,HttpError,limit,sameOrigin} from '@/lib/http';
-import {cents,delivery,deposit,email,phone,product,reference,slug,text,url} from '@/lib/validation';
+import {cents,delivery,deposit,email,phone,product,reference,secureToken,slug,text,url} from '@/lib/validation';
+import {runSandboxCheckout,sandboxCheckoutConfig} from '@/lib/ecocash-checkout-sandbox';
 import {DEFAULT_DEPOSIT,depositFor,harareToday,orderLabels,orderBalance,unitPrice,type Category,type Settings} from '@/lib/domain';
 type Context={params:Promise<{action:string}>};
 const actionSchema=z.discriminatedUnion('type',[
@@ -52,6 +53,14 @@ export async function POST(req:Request,{params}:Context){
     return NextResponse.json({path:await upload(file,false)});
   }
   const body=await req.json();
+  if(action==='ecocash-sandbox-checkout'){
+    const config=sandboxCheckoutConfig();
+    if(!config)throw new HttpError('EcoCash checkout testing is unavailable.',404);
+    if(actor!=='local-demo-owner')throw new HttpError('The demonstration owner must sign in.',403);
+    const {token,operation}=z.object({token:secureToken,operation:z.enum(['start','lookup'])}).parse(body);
+    await limit(req,'ecocash-sandbox-checkout',12);
+    return NextResponse.json(await runSandboxCheckout(token,operation,config),{headers:{'Cache-Control':'private, no-store'}});
+  }
   if(action==='storefront'){
     if(!await hasOwnerRole(actor))throw new HttpError('Only the owner can publish storefront content.',403);
     const {announcement,home}=homeForm.parse(body);
