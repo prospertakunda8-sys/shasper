@@ -12,6 +12,8 @@ services:
         value: "0"
       - key: SHASPER_LIVE_PAYMENTS_ENABLED
         value: "0"
+      - key: SHASPER_PAYMENT_METHOD
+        value: ecocash_direct
       - key: SHASPER_SMS_ENABLED
         value: "0"
       - key: SECURE_COOKIES

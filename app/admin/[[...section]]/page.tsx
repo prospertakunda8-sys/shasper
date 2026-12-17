@@ -14,7 +14,9 @@ import {homeForReservationTerms} from '@/lib/home-content';
 import {commentStatus,moderationComments} from '@/lib/storefront-comments';
 import {PaymentSettings} from '@/components/payment-settings';
 import {OwnerNewsletterPage} from '@/components/owner-newsletter-page';
-import {customerPaymentsEnabled} from '@/lib/payment-availability';
+import {checkoutPaymentMethod,customerPaymentsEnabled} from '@/lib/payment-availability';
+import {directEcoCashStatus} from '@/lib/ecocash-checkout';
+import {liveEcoCashConfig,matchesApprovedMerchant} from '@/lib/ecocash-live-config';
 const nav=[['Overview','',LayoutDashboard],['Orders','orders',ShoppingBag],['Payment settings','payments',Wallet],['Products','products',Boxes],['Storefront','storefront',PanelsTopLeft],['Comments','comments',MessageSquare],['Categories','categories',Archive],['Deliveries','deliveries',Truck],['Suppliers','suppliers',Store],['Financials','finance',ChartNoAxesCombined],['Newsletter','newsletter',Mail],['Notifications','notifications',Bell],['Settings','settings',Settings]] as const;
 export default async function Page({params,searchParams}:{params:Promise<{section?:string[]}>;searchParams:Promise<{period?:string;state?:string;next?:string;q?:string}>}){
  const [section='',id]=((await params).section??[]),sp=await searchParams;
@@ -35,7 +37,8 @@ export default async function Page({params,searchParams}:{params:Promise<{sectio
  if(section==='orders'&&id){
   if(!z.uuid().safeParse(id).success)notFound();
   const detail=await orderDetail(id);if(!detail)notFound();
-  content=<><Heading title={detail.order.reference} subtitle={orderLabels[detail.order.status]} action={<Link href="/admin/orders" className="button secondary">All orders</Link>}/><OrderEditor {...detail}/></>;
+  const payment=detail.order.payment_method==='ecocash_direct'?await directEcoCashStatus(id):null;
+  content=<><Heading title={detail.order.reference} subtitle={orderLabels[detail.order.status]} action={<Link href="/admin/orders" className="button secondary">All orders</Link>}/><OrderEditor {...detail} directPayment={payment}/></>;
  }else if(section==='orders'){
   const list=await orders(), states=Object.entries(orderLabels);
   content=<><Heading title="Orders" subtitle="Reservations, payment claims and fulfillment." action={<a href="/api/admin/orders.csv" className="button secondary">Export orders</a>}/><div className="admin-pills"><Link href="/admin/orders" className={'button '+(!sp.state?'primary':'secondary')}>All orders</Link>{states.filter(([k])=>list.some(o=>o.status===k)).map(([k,v])=><Link key={k} className={'button '+(sp.state===k?'primary':'secondary')} href={'/admin/orders?state='+k}>{v}</Link>)}</div><OrderTable orders={list.filter(o=>!sp.state||o.status===sp.state)}/></>;
@@ -74,7 +77,10 @@ export default async function Page({params,searchParams}:{params:Promise<{sectio
  }else if(section==='payments'){
   if(owner){
    const configuration=await settings();
-   content=<><Heading title="Payment settings" subtitle="Manage the authorized EcoCash receiving account and deposits toward product prices."/><PaymentSettings configuration={configuration} live={customerPaymentsEnabled(configuration)} local={demoMode()}/></>;
+   const direct=checkoutPaymentMethod()==='ecocash_direct';
+   const liveConfig=liveEcoCashConfig();
+   const merchantReady=Boolean(liveConfig&&matchesApprovedMerchant(configuration,liveConfig));
+   content=<><Heading title="Payment settings" subtitle="Manage the authorized EcoCash receiving account and deposits toward product prices."/><PaymentSettings configuration={configuration} live={customerPaymentsEnabled(configuration)} local={demoMode()} direct={direct} merchantReady={merchantReady}/></>;
   }else content=<><Heading title="Payment settings"/><p className="notice">The store owner manages the receiving account and payment release settings.</p></>;
  }else if(section==='newsletter'){
   content=<OwnerNewsletterPage search={typeof sp.q==='string'?sp.q.slice(0,254):''} owner={owner}/>;

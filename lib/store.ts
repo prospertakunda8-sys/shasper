@@ -3,7 +3,7 @@ import { query,transact,demoMode,type Database } from './db';
 import { type Product,type Category,type Settings,type CartLine,type Order,type Delivery,type ReceivingAccount,type State,quoteFor,transitions,orderLabels,orderBalance,money,DEFAULT_DEPOSIT,depositFor } from './domain';
 import { fingerprintReservation,makeTracking } from './auth';
 import {delivery as deliverySchema,type Checkout} from './validation';
-import { customerPaymentsEnabled } from './payment-availability';
+import { checkoutPaymentMethod,customerPaymentsEnabled } from './payment-availability';
 import { mailConfig,queueOrderEmail } from './email';
 import { queueOrderSms,smsConfig } from './order-sms';
 
@@ -46,6 +46,7 @@ export async function reserve(data:Checkout,user:string|null){
    if(existing) return priorOrder(existing);
    const config=await settings(db);
    const demo=demoMode();
+   const method=demo?'manual':checkoutPaymentMethod();
    if(!demo&&!customerPaymentsEnabled(config)) throw new Error('Online reservations are currently closed. Contact SHASPER for assistance.');
    if(!demo&&(data.customer.updates==='email'&&!mailConfig()||data.customer.updates==='sms'&&!smsConfig())) throw new Error('That update method is unavailable. Choose another option at checkout.');
    const quote=await orderQuote(data.lines,data.coupon,db);
@@ -55,9 +56,9 @@ export async function reserve(data:Checkout,user:string|null){
    const year=new Intl.DateTimeFormat('en',{timeZone:'Africa/Harare',year:'numeric'}).format(new Date());
    const ref='SHP-'+year+'-'+sequence.n.padStart(6,'0');
    const inserted=await query<{id:string}>(
-     'insert into public.orders(id,reference,token_hash,submission_key,customer_id,customer,status,payment_status,subtotal,delivery_fee,deposit,demo,request_fingerprint,receiving_account) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) on conflict(submission_key) do nothing returning id',
+     'insert into public.orders(id,reference,token_hash,submission_key,customer_id,customer,status,payment_status,subtotal,delivery_fee,deposit,demo,request_fingerprint,receiving_account,payment_method) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) on conflict(submission_key) do nothing returning id',
      [id,ref,hash,data.submission,user,data.customer,initial,quote.deposit===0?'not_required':'awaiting',quote.subtotal,quote.deliveryFee,quote.deposit,demo,fingerprint,
-      demo?null:{phone:config.phone,name:config.name,instructions:config.instructions}],db);
+      demo?null:{phone:config.phone,name:config.name,instructions:config.instructions,merchantCode:config.merchantCode},method],db);
    if(!inserted.length){
      const [prior]=await query<Created>(lookup,[data.submission],db);
      return priorOrder(prior);
@@ -86,7 +87,7 @@ export async function orderDetail(id:string,byToken=false){
  return {order,items,history,claims,refunds,feeProposal:proposals[0]};
 }
 async function locked(db:Database,key:string,token=false){
- const [order]=await query<Order>(token?'select * from public.orders where token_hash=$1 for update':'select * from public.orders where id=$1 for update',[token?digest(key):key],db);
+ const [order]=await query<Order & {receiving_account:ReceivingAccount|null}>(token?'select * from public.orders where token_hash=$1 for update':'select * from public.orders where id=$1 for update',[token?digest(key):key],db);
  if(!order) throw new Error('Order unavailable.');
  return order;
 }
@@ -117,6 +118,7 @@ async function state(db:Database,o:Order,to:State,actor:string){
 export async function claimPayment(token:string,ref:string,phone:string,receipt:string|null){
  return transact(async db=>{
   const o=await locked(db,token,true);
+  if(o.payment_method==='ecocash_direct')throw new Error('Use the EcoCash phone payment and status check on your payment page.');
   if(o.status==='payment_review'){
     const [duplicate]=await query<{id:string}>("select id from public.payment_claims where order_id=$1 and reference=$2 and status='pending'",[o.id,ref],db);
     if(duplicate)return false;
@@ -144,6 +146,7 @@ async function ledger(db:Database,id:string,kind:string,amount:number){
 export async function requestRefund(token:string){
  return transact(async db=>{
   const o=await locked(db,token,true);
+  if(o.payment_method==='ecocash_direct'&&o.status==='payment_review')throw new Error('Check the existing EcoCash payment before cancelling this reservation.');
   if(o.balance_received)throw new Error('Contact SHASPER to review a refund after the balance has been paid.');
   const to=transitions[o.status].includes('cancelled')?'cancelled':'refund_requested';
   if(to==='refund_requested'&&!o.received){
@@ -193,6 +196,7 @@ export async function manageOrder(id:string,action:AdminAction,actor:string){
  return transact(async db=>{
   const o=await locked(db,id);
   if(action.type==='verify'){
+    if(o.payment_method==='ecocash_direct')throw new Error('Check this deposit directly with EcoCash.');
     if(o.status!=='payment_review')throw new Error('No payment claim is awaiting review.');
     const [claim]=await query<Claim>("select * from public.payment_claims where order_id=$1 and status='pending' for update",[id],db);
     if(!claim)throw new Error('No pending claim.');
@@ -271,6 +275,7 @@ async function notify(db:Database,id:string,event:string,due=new Date()){
  await queueOrderEmail(db,o,event,eventId);
  await queueOrderSms(db,o,event,eventId);
 }
+export {locked as lockOrder,state as setOrderState,notify as queueOrderUpdate};
 export async function saveProduct(p:Product,actor:string){
  if(!p.demo&&p.data.images.some(image=>image.startsWith('/images/')))throw new Error('Upload accurate photographs of the product before listing it for sale.');
  return transact(async db=>{

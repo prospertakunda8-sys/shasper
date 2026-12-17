@@ -13,6 +13,8 @@ import {moderateComment,moderationInput} from '@/lib/storefront-comments';
 import {failure,HttpError,limit,sameOrigin} from '@/lib/http';
 import {cents,delivery,deposit,email,phone,product,reference,secureToken,slug,text,url} from '@/lib/validation';
 import {runSandboxCheckout,sandboxCheckoutConfig} from '@/lib/ecocash-checkout-sandbox';
+import {checkDirectOrderAsAdmin} from '@/lib/ecocash-checkout';
+import {liveEcoCashConfig} from '@/lib/ecocash-live-config';
 import {DEFAULT_DEPOSIT,depositFor,harareToday,orderLabels,orderBalance,unitPrice,type Category,type Settings} from '@/lib/domain';
 type Context={params:Promise<{action:string}>};
 const actionSchema=z.discriminatedUnion('type',[
@@ -53,6 +55,13 @@ export async function POST(req:Request,{params}:Context){
     return NextResponse.json({path:await upload(file,false)});
   }
   const body=await req.json();
+  if(action==='ecocash-check'){
+    const live=liveEcoCashConfig();
+    if(!live)throw new HttpError('EcoCash status checks are temporarily unavailable.',503);
+    const status=await checkDirectOrderAsAdmin(z.uuid().parse(body.id),live);
+    if(status==='paid')after(async()=>{await flushCommunications();});
+    return NextResponse.json({status},{headers:{'Cache-Control':'private, no-store'}});
+  }
   if(action==='ecocash-sandbox-checkout'){
     const config=sandboxCheckoutConfig();
     if(!config)throw new HttpError('EcoCash checkout testing is unavailable.',404);

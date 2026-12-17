@@ -5,11 +5,13 @@ import { identity,demoLogin,demoLauncherLogin,clearDemoSession,authConfigured,su
 import { query } from '@/lib/db';
 import { checkout,request,reference,secureToken,email,phone,text } from '@/lib/validation';
 import { failure,HttpError,limit,sameOrigin } from '@/lib/http';
-import { answerDeliveryFee,catalog,orderQuote,reserve,claimPayment,requestRefund,orderDetail,stopOrderTexts } from '@/lib/store';
+import { answerDeliveryFee,catalog,orderQuote,reserve,claimPayment,requestRefund,orderDetail,stopOrderTexts,digest } from '@/lib/store';
 import { flushCommunications } from '@/lib/communications';
 import {subscribe,subscriptionInput} from '@/lib/newsletter';
 import { discardUnattachedReceipt,upload } from '@/lib/media';
 import {commentInput,submitComment} from '@/lib/storefront-comments';
+import {checkDirectCheckout,startDirectCheckout} from '@/lib/ecocash-checkout';
+import {liveEcoCashConfig} from '@/lib/ecocash-live-config';
 type Context={params:Promise<{action:string}>};
 const ok=()=>NextResponse.json({ok:true});
 const sendSoon=()=>after(async()=>{await flushCommunications();});
@@ -17,7 +19,7 @@ export async function POST(req:Request,{params}:Context){
  try{
   sameOrigin(req);
   const {action}=await params;
-  await limit(req,action,action==='quote'?180:action==='login'?12:action==='comment'?8:30,action==='login'||action==='comment'?300:60);
+  await limit(req,action,action==='quote'?180:action==='ecocash-deposit'?240:action==='login'?12:action==='comment'?8:30,action==='login'||action==='comment'?300:60);
   if(action==='claim'){
     const d=await req.formData(), token=secureToken.parse(d.get('token')), ref=reference.parse(d.get('reference'));
     const sender=z.union([phone,z.literal('')]).parse(d.get('phone')??'');
@@ -33,6 +35,19 @@ export async function POST(req:Request,{params}:Context){
     sendSoon();return ok();
   }
   const body=await req.json();
+  if(action==='ecocash-deposit'){
+    const input=z.discriminatedUnion('operation',[
+      z.strictObject({operation:z.literal('start'),token:secureToken,phone}),
+      z.strictObject({operation:z.literal('lookup'),token:secureToken})
+    ]).parse(body);
+    const live=liveEcoCashConfig();
+    if(!live)throw new HttpError('EcoCash phone payments are temporarily unavailable.',503);
+    const start=input.operation==='start';
+    await limit(req,'ecocash-deposit:'+input.operation+':'+digest(input.token),start?4:20);
+    const status=start?await startDirectCheckout(input.token,input.phone,live):await checkDirectCheckout(input.token,live);
+    if(status==='paid')sendSoon();
+    return NextResponse.json({status},{headers:{'Cache-Control':'private, no-store'}});
+  }
   if(action==='comment'){
     await submitComment(commentInput.parse(body));return ok();
   }

@@ -59,7 +59,7 @@ Supabase Free is useful for staging and may pause after inactivity. Supabase Pro
 1. Confirm the receiving arrangement with EcoCash for SHASPER and for USD deposits. In **Admin → Payment settings**, enter the exact registered recipient name, receiving number and approved customer instructions. Keep **Open customer reservations** unchecked and keep `SHASPER_LIVE_PAYMENTS_ENABLED=0`.
 2. Review the reservation and refund terms with the owner. Rehearse deposit verification and refunds with demonstration orders. In a controlled merchant test, reconcile the reference, amount, currency and account record for the incoming deposit and the actual outgoing refund. Customer receipts are supporting information.
 3. Once the owner has verified the receiving arrangement, published policies and payment and refund procedures, record all three approvals in **Payment settings**. Enable the deployment flag and open reservations in the dashboard. The deployment flag can pause deposits while existing orders and claims remain available.
-4. Automated EcoCash payments have a separate merchant approval and reconciliation process. The included transport is for the documented sandbox responses. [EcoCash merchant information](https://ecocash.co.zw/merchants/) · [EcoCash go-live guide](https://developers.ecocash.co.zw/docs/go-live)
+4. To accept deposits with an EcoCash phone prompt, follow the [direct EcoCash deployment steps](deployment.md#ecocash-merchant-api) after EcoCash completes merchant approval.
 
 ## 5. Configure WhatsApp and check the phone workflow
 

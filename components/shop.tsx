@@ -239,12 +239,12 @@ async function checkoutSubmission(details:unknown){
  sessionStorage.setItem('shasper-submission',prefix+submission);
  return submission;
 }
-export function CheckoutPage({email,reservationsOpen,updates}:{email:string;reservationsOpen:boolean;updates:{email:boolean;sms:boolean;demo:boolean}}){
+export function CheckoutPage({email,reservationsOpen,directEcoCash,updates}:{email:string;reservationsOpen:boolean;directEcoCash:boolean;updates:{email:boolean;sms:boolean;demo:boolean}}){
  const {lines,coupon,ready}=useShop(),{quote,error}=useQuote(),router=useRouter();
  const [channel,setChannel]=useState<OrderUpdateChannel>(email&&updates.email?'email':'tracking');
  if(!ready)return <div className="shell interior">Loading your reservation…</div>;
  if(!lines.length)return <div className="shell interior"><div className="panel empty"><ShoppingBag/><h1>Your cart is empty</h1><Link href="/shop" className="button primary">Browse gear</Link></div></div>;
- return <div className="shell interior"><div className="breadcrumb"><Link href="/">Home</Link><ChevronRight size={13}/><Link href="/cart">Cart</Link><ChevronRight size={13}/> Checkout</div><CheckoutProgress stage={1}/><div className="interior-heading"><div className="eyebrow">ECOCASH RESERVATION</div><h1>Reserve your order</h1><p>Enter your delivery details and choose how to get updates. Your deposit counts toward the product price. Pay the balance and the quoted delivery fee when the order arrives. After checkout, follow the EcoCash instructions and submit your payment reference. <Link className="text-link" href="/how-it-works">How to order</Link></p></div><div className="cart-layout"><section className="panel checkout-form"><h2>Contact and delivery</h2>
+ return <div className="shell interior"><div className="breadcrumb"><Link href="/">Home</Link><ChevronRight size={13}/><Link href="/cart">Cart</Link><ChevronRight size={13}/> Checkout</div><CheckoutProgress stage={1}/><div className="interior-heading"><div className="eyebrow">ECOCASH RESERVATION</div><h1>Reserve your order</h1><p>Enter your delivery details and choose how to get updates. Your deposit counts toward the product price. Pay the balance and the quoted delivery fee when the order arrives. {directEcoCash?'After checkout, request an EcoCash prompt and approve the deposit on your phone.':'After checkout, follow the EcoCash instructions and submit your payment reference.'} <Link className="text-link" href="/how-it-works">How to order</Link></p></div><div className="cart-layout"><section className="panel checkout-form"><h2>Contact and delivery</h2>
  {!reservationsOpen&&<p className="notice">Online reservations are paused. <Link className="text-link" href="/support">Contact SHASPER</Link></p>}
  <Form label="Create reservation" disabled={!reservationsOpen} onSubmit={async d=>{
   if(!quote)throw new Error(error??'Order totals are still loading.');

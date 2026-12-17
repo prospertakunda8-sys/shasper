@@ -11,8 +11,9 @@ export type Quote = {lines:PricedLine[];subtotal:number;deposit:number;deliveryF
 export type OrderUpdateChannel='email'|'sms'|'tracking';
 export type Customer={name:string;phone:string;whatsapp:string;city:string;suburb:string;address:string;email:string;instructions:string;updates?:OrderUpdateChannel};
 export type Delivery={date:string;start:string;end:string;address:string;instructions:string;message:string;fee?:number};
-export type ReceivingAccount={phone?:string;name?:string;instructions?:string};
-export type Order={id:string;reference:string;customer:Customer;status:State;payment_status:string;sourcing_status:string;delivery_status:string;refund_status:string;subtotal:number;deposit:number;delivery_fee:number;received:number;balance_received:number;refunded:number;supplier_cost:number;processing_fee:number;note:string;delivery:Delivery|null;demo:boolean;created_at:Date;completed_at:Date|null;sms_opt_out_at?:Date|null};
+export type PaymentMethod='manual'|'ecocash_direct';
+export type ReceivingAccount={phone?:string;name?:string;instructions?:string;merchantCode?:string};
+export type Order={id:string;reference:string;customer:Customer;status:State;payment_status:string;sourcing_status:string;delivery_status:string;refund_status:string;subtotal:number;deposit:number;delivery_fee:number;received:number;balance_received:number;refunded:number;supplier_cost:number;processing_fee:number;note:string;delivery:Delivery|null;demo:boolean;created_at:Date;completed_at:Date|null;sms_opt_out_at?:Date|null;payment_method?:PaymentMethod};
 export const orderLabels = {
  awaiting_deposit:'Awaiting deposit',payment_review:'Awaiting payment verification',payment_rejected:'Payment rejected',
  deposit_confirmed:'Deposit confirmed',sourcing:'Sourcing product',sourced:'Product sourced',scheduled:'Delivery scheduled',
