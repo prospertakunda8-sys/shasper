@@ -236,6 +236,7 @@ test('cancellations, supplier failure and one verified refund persist',async({pa
  await page.goto('/admin/login');
  await page.getByLabel('Password').fill(password);
  await page.getByRole('button',{name:'Sign in'}).click();
+  await expect(page).toHaveURL(/\/admin$/);
  await page.goto('/admin/orders');
  await page.getByRole('link',{name:reserved.reference,exact:true}).click();
  await expect(page.getByRole('heading',{name:reserved.reference,exact:true})).toBeVisible();
